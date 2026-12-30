@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="ru" data-theme="coal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reliquary</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<div id="lock" class="hidden">
+  <div class="lockbox">
+    <div class="locklogo" aria-hidden="true"></div>
+    <h1>Reliquary</h1>
+    <p class="muted" id="lockSub">Хранилище зашифровано</p>
+    <form id="lockForm">
+      <div id="rsRow" class="hidden">
+        <input type="text" id="rsDir" placeholder="Папка с бэкапом: флешка, диск, папка облака" autocomplete="off" spellcheck="false">
+        <button type="button" class="link hidden" id="rsPick">Выбрать папку…</button>
+      </div>
+      <input type="password" id="pw1" placeholder="Пароль" autocomplete="off">
+      <input type="password" id="pw2" placeholder="Повтори пароль" class="hidden" autocomplete="off">
+      <button class="primary" id="lockBtn">Открыть</button>
+    </form>
+    <div class="err" id="lockErr"></div>
+    <p class="hint hidden" id="createHint">Минимум 8 символов, лучше фраза из нескольких слов. Пароль не восстановить: если забудешь, файлы не открыть никак. Запиши его где-нибудь.</p>
+    <p class="hint hidden" id="newVaultHint">Отдельный сейф: свои файлы, аккаунты и настройки. Открывается тем же полем — какой сейф откроется, решает пароль.</p>
+    <p class="hint hidden" id="restoreHint">Укажи папку, куда делался бэкап, и пароль от него. Копия ляжет на этот компьютер как сейф и будет открываться тем же паролем. Сам бэкап не меняется.</p>
+    <div class="lockinfo hidden" id="lockInfo"></div>
+    <div class="locklinks"><button type="button" class="link" id="newVaultLink">Новый сейф</button><button type="button" class="link" id="restoreLink">Восстановить из бэкапа</button></div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <video id="bdVideo" muted loop aria-hidden="true"></video>
+  <header>
+    <div class="logo"><i class="mark" aria-hidden="true"></i><span>Reliquary</span></div>
+    <nav>
+      <button data-view="gallery" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="8" height="16" rx="2"/><rect x="14.5" y="4" width="6" height="6.5" rx="1.8"/><rect x="14.5" y="13.5" width="6" height="6.5" rx="1.8"/></svg><svg class="fold" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/><path class="hide" d="M16.3 9.5 13.8 12l2.5 2.5"/><path class="show" d="M13.8 9.5 16.3 12l-2.5 2.5"/></svg>Галерея</button>
+      <button data-view="sync"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M4.5 20h15"/></svg>Скачать</button>
+      <button data-view="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 9.2a8.2 8.2 0 1 1-.5 3.3"/><path d="M4 4.6v4.6h4.6M12 8v4.4l3 1.9"/></svg>История</button>
+      <button data-view="accounts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.6 20c.7-4 3.7-6 7.4-6s6.7 2 7.4 6"/></svg>Аккаунты</button>
+    </nav>
+    <span id="syncchip" class="hidden"></span>
+    <div class="spacer"></div>
+    <span id="statline"></span>
+    <nav class="end"><button data-view="settings" title="Настройки" aria-label="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.9"/><path d="M10.6 5.4L10.9 3.1L13.1 3.1L13.4 5.4A6.7 6.7 0 0 1 15.7 6.4L17.5 4.9L19.1 6.5L17.6 8.3A6.7 6.7 0 0 1 18.6 10.6L20.9 10.9L20.9 13.1L18.6 13.4A6.7 6.7 0 0 1 17.6 15.7L19.1 17.5L17.5 19.1L15.7 17.6A6.7 6.7 0 0 1 13.4 18.6L13.1 20.9L10.9 20.9L10.6 18.6A6.7 6.7 0 0 1 8.3 17.6L6.5 19.1L4.9 17.5L6.4 15.7A6.7 6.7 0 0 1 5.4 13.4L3.1 13.1L3.1 10.9L5.4 10.6A6.7 6.7 0 0 1 6.4 8.3L4.9 6.5L6.5 4.9L8.3 6.4z"/></svg><span>Настройки</span></button></nav>
+    <button id="lockNow" title="Закрыть хранилище (Ctrl+L или клавиша Ё)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Заблокировать</span></button>
+  </header>
+  <main id="scroller">
+
+    <section class="view" id="v-gallery">
+      <aside id="shelf" aria-label="Что показывать">
+        <div id="shelfList"></div>
+        <div id="shelfEnd"></div>
+      </aside>
+      <div class="gal-main">
+      <div class="toolbar gal-tb">
+        <i class="under" aria-hidden="true"><canvas></canvas></i>
+        <select id="coll" class="hidden" title="Что показывать"></select>
+        <button id="collClear" class="hidden" title="Показать все файлы">✕</button>
+        <div class="seg icons" id="fKind">
+          <button data-v="all" class="on" title="Все типы файлов">Всё</button><button data-v="image" title="Картинки" aria-label="Картинки"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="icon-picture"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M3.5 17.5l5.5-5.5 4 4 2.5-2.5 5 5"/></g></svg></button><button data-v="video" title="Видео" aria-label="Видео"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg></button><button data-v="gif" title="GIF / анимации" aria-label="GIF / анимации"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><text x="12" y="14.6" text-anchor="middle" font-size="6.5" font-weight="800" fill="currentColor" stroke="none">GIF</text></svg></button>
+        </div>
+        <div class="find">
+          <input type="text" id="q" placeholder="Поиск: автор, текст, теги, заметки" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="qSug">
+          <div id="qSug" class="sug hidden" role="listbox" aria-label="Подсказки"></div>
+        </div>
+        <button id="filtBtn" aria-expanded="false" aria-controls="filtPanel" title="Сайт, аккаунт, время, альбомы"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Фильтры</span><b id="filtNum" class="hidden"></b></button>
+        <select id="sort" title="Порядок">
+          <option value="liked">Новые лайки</option>
+          <option value="date">По дате поста</option>
+          <option value="author">По автору</option>
+          <option value="size">По размеру</option>
+          <option value="length">По длине видео</option>
+          <option value="random">Вперемешку</option>
+        </select>
+        <button id="reshuffle" class="hidden icon-btn" title="Перемешать ещё раз"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c2.2 0 3.4 1.1 4.6 3l1.8 3c1.2 1.9 2.4 3 4.6 3h2M4 17h3c1.3 0 2.2-.4 3-1.1M14 8.1c.8-.7 1.7-1.1 3-1.1h3M17.5 4.5 20 7l-2.5 2.5M17.5 13.5 20 16l-2.5 2.5"/></svg></button>
+        <button id="newRec" class="icon-btn" aria-label="Новая запись" title="Новая текстовая запись: ляжет плиткой в галерею (и в открытую подборку), ищется поиском"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+        <button id="selToggle" class="sel-btn" title="Отметить несколько файлов, чтобы удалить, экспортировать, добавить в избранное или в подборку. Shift+клик — выбрать всё подряд до этой плитки, Ctrl+клик по плитке сразу начинает выбор"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="icon-picked"><rect id="icon-box" x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.2l2.8 2.8L16.5 9"/></g></svg><span>Выбрать</span></button>
+        <button id="selEnd" class="sel-btn sel-off on hidden" title="Выйти из выбора (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-x"/></svg><span>Отмена</span></button>
+        <div id="filtPanel" class="hidden" role="group" aria-label="Фильтры">
+          <div class="frow"><span>Сайт</span><div class="seg" id="fSite"><button data-v="all" class="on">Все</button></div></div>
+          <div class="frow"><span>Аккаунт</span><select id="fAcc" title="Что принёс один аккаунт: его лайки, закладки и свои посты"></select></div>
+          <div class="frow"><span>Время</span><select id="fPeriod" title="По дате поста (у файлов с компьютера — по дню добавления)"></select></div>
+          <div class="frow hidden" id="fGoneRow"><span>На сайте</span><div class="seg" id="fGone"><button data-v="" class="on">Все</button><button data-v="1" title="При последнем полном проходе сайт этих файлов уже не показал: автор удалил пост или аккаунт, или лайк снят">Нет на сайте</button></div></div>
+          <div class="frow"><span>Посты</span><div class="seg" id="fGroup"><button data-v="1" class="on" title="Все фото одного поста — одной плиткой">Альбомы</button><button data-v="0" title="Каждый файл отдельной плиткой">По одному</button></div></div>
+        </div>
+      </div>
+      <div class="gal-sub">
+        <span id="count"></span>
+        <span id="filtChips"></span>
+        <div class="gal-end">
+          <button id="trashBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path id="icon-trash" d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></svg><span>Корзина</span><b id="trashNum"></b></button>
+          <div class="look">
+            <div class="seg icons" id="fLook"><button data-v="squares" class="on" title="Квадратами: ровная сетка, края картинок подрезаны" aria-label="Квадратами"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></svg></button><button data-v="whole" title="Целиком: каждая картинка в своей форме, без обрезки" aria-label="Целиком"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="10" height="7" rx="1.6"/><rect x="16" y="4" width="4" height="7" rx="1.4"/><rect x="4" y="13" width="4" height="7" rx="1.4"/><rect x="10" y="13" width="10" height="7" rx="1.6"/></svg></button></div>
+            <input type="range" id="fSize" min="100" max="440" step="20" value="180" aria-label="Размер плиток" title="Размер плиток. Ctrl и колесо мыши — то же самое в любом месте галереи">
+          </div>
+        </div>
+      </div>
+      <div id="runBanner" class="banner hidden"><span>Загрузка: <b id="runWhen"></b> <span class="muted" id="runInfo"></span></span><span class="spacer"></span><button id="runBack">← К истории</button><button id="runClear" title="Показать все файлы">✕</button></div>
+      <div id="authorBanner" class="banner hidden"><span>Автор: <b id="authorName" data-raw></b> <span class="muted" id="authorInfo" data-raw></span></span><span class="spacer"></span><button id="authorFollow" class="hidden" title="Добавить в «Авторы целиком»: качать все его работы, а не только лайкнутые">Следить за автором</button><button id="authorClear" title="Показать все файлы">✕</button></div>
+      <div id="trashBanner" class="banner hidden"><span id="trashInfo"></span><span class="spacer"></span><button id="trashEmpty" class="danger">Очистить корзину</button></div>
+      <div id="grid"></div>
+      <div class="empty hidden" id="empty"></div>
+      <div id="dupes">
+        <div class="toolbar" id="dupTop"><i class="under" aria-hidden="true"><canvas></canvas></i><b id="dupCount"></b><span id="dupRoom" class="muted"></span><button id="dupDrop" class="danger">Убрать в корзину</button></div>
+        <div id="dupHint" class="muted">Звёздочка, подборки, теги и заметки лишних перейдут к той, что останется</div>
+        <div id="dupList"></div>
+        <div id="dupNone" class="empty"></div>
+        <div id="dupKept" class="hint"><span></span> · <button class="link" id="dupAgain">Показать снова</button></div>
+      </div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="v-sync">
+      <div class="dl" id="dl">
+        <div class="card dtop">
+          <div class="dnow" aria-live="polite"><b id="dWhat"></b><div id="dSub"></div><div id="waitLine" class="hidden"></div><div id="dMore"></div></div>
+          <button id="estBtn" title="Пройти лайки без скачивания и прикинуть, сколько места займёт"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M10.5 8v4.5M14 8v3M17.5 8v4.5"/></svg>Посчитать объём</button>
+          <button id="syncAll" class="primary" data-sync="all" title="Берёт новое сверху и останавливается на уже сохранённом. По новому типу файлов история пройдётся заново"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>Скачать всё новое</button>
+          <button id="stopSync" class="hidden">Остановить</button>
+        </div>
+        <div class="tip hidden" id="estTip">Первое скачивание проходит всю историю. Сначала нажми «Посчитать объём»: покажет, сколько места займёт и влезет ли на диск. Сам подсчёт ничего не скачивает.</div>
+        <div class="est hidden" id="est"></div>
+        <div class="dbar"><span class="muted">Откуда качать</span>
+          <div class="seg icons" id="dView"><button data-v="side" title="Сайты слева, выбранный справа" aria-label="Сайты слева"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2"/><path d="M9.5 4.5v15M5.9 8.5h1.2M5.9 12h1.2M5.9 15.5h1.2"/></svg></button><button data-v="list" title="Списком: каждый сайт раскрывается" aria-label="Списком"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="4.4" rx="1.6"/><rect x="3.5" y="10" width="17" height="4.4" rx="1.6"/><rect x="3.5" y="16" width="17" height="4.4" rx="1.6"/></svg></button></div>
+        </div>
+        <div class="dsecs" id="dSecs">
+          <div id="siteCards"></div>
+          <article class="dsec" data-sec="authors">
+            <div class="dhead">
+              <button class="dopen" data-open="authors" aria-controls="sec-authors"><i class="sicon plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="icon-authors"><circle cx="12" cy="8.6" r="3.6"/><path d="M5.2 19.4c.6-3.5 3.3-5.3 6.8-5.3s6.2 1.8 6.8 5.3"/></g></svg></i><span class="dname"><b>Авторы целиком</b><small id="authorsSub"></small></span></button>
+              <button data-sync="authors">Скачать</button><i class="chev" aria-hidden="true"></i>
+            </div>
+            <div class="dbody" id="sec-authors">
+              <div class="dtitle"><i class="sicon plain"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-authors"/></svg></i><span class="dname"><b>Авторы целиком</b></span><button data-sync="authors">Скачать авторов</button></div>
+              <div class="inline wrap"><input type="text" id="authorAdd" placeholder="Ссылка на профиль: x.com/nick, pixiv.net/users/123, bsky.app/profile/…"><button id="authorAddBtn">Добавить</button><button id="authorPreview" title="Дойти до первого файла и показать в журнале ниже, что нашлось. Ничего не скачивается">Проверить</button></div>
+              <div class="linkhint" id="authorHint"></div>
+              <div id="authorList"></div>
+              <div class="hint">Все работы автора, а не только лайкнутые. Подходит любой сайт из вкладки «Аккаунты» и профиль на сотнях других, которые знает gallery-dl (kemono, e621, imgur…). Для X, Pixiv, Instagram и Fansly нужен вход; на Fanbox, Fantia и Patreon без него скачаются только открытые посты. Какие файлы качать, выбирается у сайта автора.</div>
+            </div>
+          </article>
+          <article class="dsec" data-sec="links">
+            <div class="dhead">
+              <button class="dopen" data-open="links" aria-controls="sec-links"><i class="sicon plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="icon-links"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></g></svg></i><span class="dname"><b>По ссылкам</b><small>Отдельные посты</small></span></button>
+              <i class="chev" aria-hidden="true"></i>
+            </div>
+            <div class="dbody" id="sec-links">
+              <div class="dtitle"><i class="sicon plain"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-links"/></svg></i><span class="dname"><b>По ссылкам</b></span></div>
+              <textarea id="linksText" spellcheck="false" placeholder="https://x.com/…/status/…&#10;https://www.pixiv.net/artworks/…"></textarea>
+              <div class="linkhint" id="linksHint"></div>
+              <div class="inline wrap"><button class="primary" id="linksGo">Скачать по ссылкам</button><button id="linksPreview" title="Первая ссылка: дойти до первого файла и показать в журнале ниже, что нашлось. Ничего не скачивается">Проверить первую</button></div>
+              <div class="hint">Ссылки на отдельные посты, по одной в строке. Скачаются все файлы поста, лайкать не нужно. Для X, Pixiv, Instagram и Fansly нужен вход во вкладке «Аккаунты».</div>
+            </div>
+          </article>
+          <article class="dsec" data-sec="computer">
+            <div class="dhead">
+              <button class="dopen" data-open="computer" aria-controls="sec-computer"><i class="sicon plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="icon-computer"><path d="M3.5 7.2a2 2 0 0 1 2-2h4l2.2 2.4h6.8a2 2 0 0 1 2 2v7.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></g></svg></i><span class="dname"><b>С компьютера</b><small>Папка или файлы</small></span></button>
+              <i class="chev" aria-hidden="true"></i>
+            </div>
+            <div class="dbody" id="sec-computer">
+              <div class="dtitle"><i class="sicon plain"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-computer"/></svg></i><span class="dname"><b>С компьютера</b></span></div>
+              <div class="inline wrap hidden" id="impApp"><button class="primary" id="impFolder">Выбрать папку</button><button id="impFiles">Выбрать файлы</button><span class="hint">Или просто перетащи файлы и папки в окно приложения.</span></div>
+              <div class="inline wrap" id="impWeb"><input type="text" id="impPath" placeholder="Путь к папке или файлу"><button class="primary" id="impGo">Импортировать</button></div>
+              <label class="check"><input type="checkbox" id="impDelete">Удалить оригиналы после импорта</label>
+              <div class="hint">Каждая папка становится подборкой с её именем, тот же файл второй раз не добавится. Оригиналы удаляются, только когда файлы уже лежат в сейфе, и мимо корзины.</div>
+            </div>
+          </article>
+          <article class="dsec" data-sec="limits">
+            <div class="dhead">
+              <button class="dopen" data-open="limits" aria-controls="sec-limits"><i class="sicon plain"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="icon-limits"><path d="M5.6 18.2a8.7 8.7 0 1 1 12.8 0"/><path d="M12 13.6l3.7-4.4"/><circle cx="12" cy="13.6" r="1.2"/></g></svg></i><span class="dname"><b>Лимиты и расписание</b><small id="limitsSub"></small></span></button>
+              <i class="chev" aria-hidden="true"></i>
+            </div>
+            <div class="dbody" id="sec-limits">
+              <div class="dtitle"><i class="sicon plain"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-limits"/></svg></i><span class="dname"><b>Лимиты и расписание</b></span></div>
+              <div class="field"><span>Не качать видео больше N МБ</span>
+                <div class="num0"><input type="number" id="maxVideo" min="0"><small>0 = без лимита</small></div>
+                <div class="hint">Подними лимит — и пропущенные из-за него видео докачаются при следующем скачивании.</div></div>
+              <div class="field"><span>Остановить скачивание, если на диске останется меньше N ГБ</span>
+                <div class="num0"><input type="number" id="minFree" min="0"><small>0 = не следить</small></div></div>
+              <div class="field"><span>Скачивать новое само каждые N часов, пока приложение открыто</span>
+                <div class="num0"><input type="number" id="autoSync" min="0"><small>0 = выключено</small></div>
+                <div class="hint">Делает то же, что кнопка «Скачать всё новое». Если приложение было закрыто дольше — скачает сразу после ввода пароля.</div></div>
+            </div>
+          </article>
+        </div>
+        <div class="dfoot">
+          <button id="logBtn" aria-expanded="false" aria-controls="log"><i class="chev" aria-hidden="true"></i>Журнал</button>
+          <label class="check" title="Пройти всю историю лайков, а не только новое сверху. Нужно, если что-то не докачалось.">Полная проверка<input type="checkbox" id="fullPass"></label>
+        </div>
+        <div id="log" class="hidden" data-raw></div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="v-history">
+      <div class="hint" style="margin-bottom:12px">Каждый запуск скачивания: когда, откуда и сколько пришло. Клик — показать в галерее именно эти файлы. История хранится внутри зашифрованного хранилища.</div>
+      <div class="cards space" id="spaceCards"></div>
+      <div class="sect">Скачивания</div>
+      <div class="hist" id="histList"></div>
+    </section>
+
+    <section class="view hidden" id="v-accounts">
+      <div class="hint" style="margin-bottom:12px">Аккаунтов одного сайта может быть сколько угодно: скачиваются все включённые, а что брать, выбирается во вкладке «Скачать»: сразу для всех или отдельно для каждого. Всё хранится только внутри зашифрованного сейфа.</div>
+      <div class="cards accs">
+        <div class="card">
+          <h3>Откуда качаем?</h3>
+          <div id="accSites" class="stiles"></div>
+        </div>
+        <div class="card">
+          <h3 id="accTitle"></h3>
+          <div id="accList"></div>
+          <div id="accForm">
+            <div class="lbl" id="accAdd"></div>
+            <div class="field hidden" id="accLabelRow"><span>Своё название (необязательно)</span>
+              <div class="inline"><input type="text" id="accLabel" maxlength="60" placeholder="Например: основной, рабочий"><button id="accLabelSave">Переименовать</button></div>
+              <div class="hint">Показывается вместо ника — удобно, когда аккаунтов одного сайта несколько.</div></div>
+            <div id="winEasy" class="hidden">
+              <div class="hint" id="winHint"></div>
+              <div class="hint" id="winHint2" style="margin-top:6px"></div>
+              <div class="inline" style="margin-top:12px"><button class="primary" id="winLogin">Войти</button><span class="hint" id="winState" aria-live="polite"></span></div>
+            </div>
+            <div class="hint" id="winNoApp">Вход через окно работает только в окне приложения, не в обычном браузере.</div>
+            <details id="accManual"><summary class="hint">Вставить вручную</summary>
+              <div id="accFields"></div>
+              <button id="accSave" style="margin-top:12px">Добавить</button>
+            </details>
+            <details id="pxManual">
+              <summary class="hint">Ручной способ (если окно не открывается)</summary>
+              <div class="hint"><ol>
+                <li>Нажми кнопку ниже — откроется вход Pixiv в браузере</li>
+                <li><b>До входа</b> нажми F12 → вкладка «Network» («Сеть»)</li>
+                <li>Войди в аккаунт. В списке запросов найди последний <b>callback?state=…</b></li>
+                <li>Скопируй его адрес целиком (или параметр <b>code</b>) и сразу вставь сюда: код живёт ~30 секунд</li></ol>
+                Если уже есть refresh-token, вставь его в виде <b>token:ТВОЙ_ТОКЕН</b>.</div>
+              <div class="row"><button id="pxStart">Открыть вход в браузере</button></div>
+              <div class="inline"><input type="text" id="pxCode" placeholder="callback?state=…&code=…"><button id="pxSend">Войти</button></div>
+            </details>
+            <button id="accCancel" class="hidden" style="margin-top:12px">Готово</button>
+            <div class="hint" id="accNote"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="v-settings">
+      <div class="sect">Экспорт и сеть</div>
+      <div class="cards">
+        <div class="card">
+          <h3>Экспорт</h3>
+          <div class="field"><span>Папка для экспорта (сюда кладутся расшифрованные копии)</span>
+            <div class="inline wrap"><input type="text" id="exportDir"><span class="inline"><button id="pickDir" class="hidden">Выбрать…</button><button id="exportSave">Сохранить</button></span></div></div>
+          <label class="check"><input type="checkbox" id="exportGif">Экспортировать GIF как настоящие .gif (иначе mp4 — легче и качественнее)</label>
+          <div class="hint" id="ffmpegHint"></div>
+        </div>
+        <div class="card">
+          <h3>Прокси</h3>
+          <div class="field"><span>Адрес: http://host:port или socks5://host:port</span>
+            <div class="inline wrap"><input type="text" id="proxy" placeholder="Пусто = без прокси"><button id="proxySave">Сохранить</button></div></div>
+          <div class="hint">Через него идёт всё: скачивание, окна входа и обновления.</div>
+        </div>
+      </div>
+      <div class="sect">Сохранность</div>
+      <div class="cards">
+        <div class="card">
+          <h3>Бэкап</h3>
+          <div class="hint">Копия хранилища в другое место: флешку, внешний диск или папку облака (Яндекс Диск, Google Drive). Копия тоже зашифрована — без пароля её не открыть. Каждый раз докопируется только новое.</div>
+          <div class="field"><span>Куда класть бэкап</span>
+            <div class="inline wrap"><input type="text" id="backupDir" placeholder="Например E:\ или папка облака"><span class="inline"><button id="pickBackup" class="hidden">Выбрать…</button><button id="backupSave">Сохранить</button></span></div></div>
+          <label class="check"><input type="checkbox" id="backupAuto">Делать бэкап сам после каждого скачивания</label>
+          <div style="margin-top:12px"><button class="primary" id="backupNow">Сделать бэкап сейчас</button></div>
+          <div class="status" id="backupStatus" style="margin-top:10px"></div>
+          <div class="hint" style="margin-top:10px">Вернуть сейф из бэкапа (новый компьютер, сломался диск): на экране пароля — «Восстановить из бэкапа».</div>
+        </div>
+        <div class="pile">
+          <div class="card">
+            <h3>Проверка сейфа</h3>
+            <div class="hint">Читает каждый файл и проверяет, что он цел: иначе о повреждённом файле узнаёшь, только когда он не открылся. Файлы читаются целиком, на большом сейфе это долго.</div>
+            <div class="inline" style="margin-top:12px"><button class="primary" id="chkVault">Проверить сейф</button><button id="chkBackup" title="Так же прочитать копию в папке бэкапа">Проверить бэкап</button><button id="chkStop" class="danger hidden">Остановить</button></div>
+            <div class="status" id="chkStatus" style="margin-top:10px"></div>
+            <div id="chkList" class="chklist"></div>
+            <div class="inline hidden" id="chkActs" style="margin-top:10px"><button class="primary" id="chkRepair">Починить</button><button class="danger" id="chkForget">Убрать повреждённые</button></div>
+            <div class="hint hidden" id="chkHint"></div>
+            <div class="inline hidden" id="chkOrph" style="margin-top:10px"><span class="hint" id="chkOrphText" style="flex:1"></span><button id="chkOrphDel">Удалить лишние</button></div>
+          </div>
+          <div class="card">
+            <h3>Корзина</h3>
+            <div class="hint">Удалённые файлы лежат в корзине <span id="trashDays">30</span> дней и только потом стираются с диска. Открыть её можно и из галереи. Файл оттуда можно вернуть или удалить сразу.</div>
+            <div class="status" id="trashStatus" style="margin-top:10px"></div>
+            <div style="margin-top:12px"><button id="trashOpen">Открыть корзину</button></div>
+            <div class="hint" id="blockedInfo" style="margin-top:14px"></div>
+            <div style="margin-top:8px"><button id="unblock" class="hidden" title="Удалённые насовсем файлы снова можно будет скачать, если они ещё есть на сайтах">Разрешить скачать снова</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="sect">Вид</div>
+      <div class="cards">
+        <div class="card">
+          <h3>Оформление</h3>
+          <div class="field"><span>Тема</span>
+            <select id="theme">
+              <option value="coal">Тушь на угле (тёмная)</option>
+              <option value="dark">Тёмная (классика)</option>
+              <option value="dusk">Сумерки (тёмная)</option>
+              <option value="jade">Нефрит (светлая)</option>
+              <option value="mono">Монохром (светлая)</option>
+            </select></div>
+          <div class="hint">Меняется сразу и для всех сейфов.</div>
+          <label class="check" style="margin-top:14px"><input type="checkbox" id="hoverPlay">Видео в галерее оживает при наведении</label>
+          <div class="hint">Без звука, только пока мышь на плитке.</div>
+          <div class="field" style="margin-top:16px"><span data-raw>Язык · Language</span>
+            <div class="seg" id="langSeg" data-raw style="align-self:flex-start"><button data-v="ru">Русский</button><button data-v="en">English</button></div></div>
+        </div>
+        <div class="card" id="bdCard">
+          <h3>Фон</h3>
+          <div class="field"><span>Своя картинка или видео</span>
+            <div class="inline wrap"><button id="bdGallery">Из галереи</button><button id="bdFile" class="hidden">С компьютера</button><button id="bdOff" class="hidden">Убрать</button></div></div>
+          <div class="bd">
+            <div id="bdPic" role="slider" aria-label="Какая часть картинки видна"></div>
+            <div class="hidden" id="bdHow">
+              <div class="field"><span>Насколько фон виден</span><input type="range" id="bdSeen" min="5" max="100" aria-label="Насколько фон виден">
+                <div class="hint">Картинку в окошке можно сдвинуть мышью.</div></div>
+              <label class="check"><input type="checkbox" id="bdPlates">Подложка под надписями</label>
+            </div>
+            <div class="hint">Он виден между плитками галереи и вокруг карточек на остальных вкладках. Видео играет без звука и стоит, пока открыто другое окно. Хранится всё внутри сейфа, поэтому на экране пароля своего фона нет.</div>
+          </div>
+        </div>
+      </div>
+      <div class="sect">Безопасность</div>
+      <div class="cards">
+        <div class="pile">
+          <div class="card">
+            <h3>Блокировка</h3>
+            <div class="field"><span>Автоблокировка через N минут бездействия</span>
+              <div class="num0"><input type="number" id="autolock" min="0"><small>0 = выключена</small></div></div>
+            <div class="field"><span>Мгновенная блокировка</span>
+              <div class="hint"><b>Ctrl+L</b> в любой момент или клавиша <b>Ё (`)</b>, когда не печатаешь в поле: экран сразу закрывается, видео останавливается, хранилище запирается.</div></div>
+            <label class="check"><input type="checkbox" id="panicMin">При этом ещё и сворачивать окно</label>
+            <label class="check"><input type="checkbox" id="lockAway">Блокировать вместе с Windows (Win+L) и при уходе в сон</label>
+            <div class="hint">Если в этот момент идёт скачивание или бэкап, сейф заблокируется сразу, как оно закончится.</div>
+          </div>
+          <div class="card">
+            <h3>Приватность</h3>
+            <div class="hint">Reliquary ничего не собирает и никуда не отправляет: ни статистики, ни рекламы, ни отчётов об ошибках. В сеть он ходит только так:</div>
+            <ul class="plist">
+              <li>к сайтам, которые ты подключил, — когда скачиваешь или входишь в аккаунт;</li>
+              <li>к GitHub и PyPI — только когда ты нажимаешь «Проверить обновления» или «Обновить загрузчики»;</li>
+              <li>окно приложения берёт всё только с локального сервера на этом компьютере (127.0.0.1), а собственные обращения его движка к Microsoft выключены;</li>
+              <li>ffmpeg (обработка видео) в интернет не ходит: всё, даже видео YouTube, он берёт с этого локального сервера, а скачивает его сам Reliquary — через прокси из настроек, если он задан.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="pile">
+          <div class="card">
+            <h3>Смена пароля</h3>
+            <div class="field"><input type="password" id="pwOld" placeholder="Текущий пароль"></div>
+            <div class="field"><input type="password" id="pwNew" placeholder="Новый пароль"></div>
+            <div class="field"><input type="password" id="pwNew2" placeholder="Новый пароль ещё раз"></div>
+            <label class="check"><input type="checkbox" id="pwRekey">Заодно перешифровать все файлы новым ключом</label>
+            <div style="margin-top:12px"><button id="pwChange">Сменить пароль</button></div>
+            <div class="hint" style="margin-top:10px">Обычно меняется только «замок» — это секунда. Но тот, у кого остались старый пароль и старая копия сейфа (например, давний бэкап), по-прежнему может открыть файлы. Перешифровка меняет и сам ключ файлов: включи её, если старый пароль мог кто-то узнать. Она переписывает весь сейф, это долго, и следующий бэкап скопирует всё заново. Пароль можно оставить прежним: введи его же как новый.</div>
+            <div class="status hidden" id="rekeyStatus" style="margin-top:10px"></div>
+            <div class="inline hidden" id="rekeyActs" style="margin-top:8px"><button class="primary hidden" id="rekeyGo">Продолжить</button><button class="hidden" id="rekeyStop">Пауза</button></div>
+          </div>
+          <div class="card">
+            <h3>Сейфы</h3>
+            <div class="hint">Отдельный сейф — свои файлы, аккаунты и настройки. На экране пароля сейфы не видны: какой откроется, решает пароль.</div>
+            <div style="margin-top:12px"><button id="vaultNew">Создать новый сейф</button></div>
+            <div class="hint" style="margin-top:6px">Этот сейф заблокируется, и откроется форма пароля для нового.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Журнал соединений</h3>
+        <div id="netLog"></div>
+        <div class="inline" style="margin-top:8px"><button id="netRefresh">Обновить</button><span class="hint" id="netSince"></span></div>
+      </div>
+      <div class="sect">О программе</div>
+      <div class="cards">
+        <div class="card">
+          <h3>Reliquary <span class="muted" id="aboutVer" data-raw></span></h3>
+          <div class="hint">Сохраняет лайки, закладки и свои файлы в зашифрованный сейф на этом компьютере. Ничего не собирает и никуда не отправляет — что и куда уходит в сеть, видно в карточке «Приватность».</div>
+          <div class="inline" style="margin-top:12px"><button id="updGo">Проверить обновления</button><span class="hint" id="updInfo"></span></div>
+          <div class="upd hidden" id="updNew">
+            <div id="updTitle"></div>
+            <div class="notes" id="updNotes" data-raw></div>
+            <div class="inline" style="margin-top:10px">
+              <button class="primary" id="updStart">Установить</button>
+              <button id="updStop" class="hidden">Остановить</button>
+              <button id="updPage">Страница выпуска</button>
+            </div>
+            <div class="hint" id="updState" style="margin-top:8px"></div>
+          </div>
+          <div class="lbl" style="margin-top:14px">Загрузчики</div>
+          <div class="inline">
+            <button id="loadersGo">Обновить загрузчики</button>
+            <button id="loadersReset" class="hidden">Вернуть встроенные</button>
+          </div>
+          <div class="hint" style="margin-top:8px">Свежие gallery-dl и yt-dlp с PyPI — обычно это лечит сайт, который перестал скачиваться. Файлы сверяются по sha256, новая версия заработает после перезапуска программы. За ними в интернет программа идёт только по этой кнопке.</div>
+          <div class="hint" id="loadersInfo" data-raw></div>
+          <div style="margin-top:12px"><button id="keysOpen">Клавиши</button> <span class="hint">или <kbd>?</kbd> в любом месте</span></div>
+        </div>
+        <div class="card">
+          <h3>Из чего собрано</h3>
+          <div id="aboutParts"></div>
+          <div class="hint" style="margin-top:10px">Шрифт Nunito — лицензия SIL Open Font License.</div>
+          <div class="lbl" style="margin-top:14px">Где лежат сейфы</div>
+          <div class="hint" id="aboutData" data-raw></div>
+        </div>
+      </div>
+      <div class="card support hidden" id="supportCard">
+        <span class="heart" aria-hidden="true"></span>
+        <div>
+          <h3>Поддержать</h3>
+          <div class="hint">Reliquary бесплатный, с открытым кодом, без рекламы и телеметрии. Если программа пригодилась — можно поддержать разработку.</div>
+          <div class="inline" id="supportLinks" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="selbar" class="strip hidden" role="toolbar" aria-label="Выбранные файлы">
+    <button class="sel-off" title="Выйти из выбора (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon-x" d="M6 6l12 12M18 6L6 18"/></svg><span>Отмена</span></button>
+    <b id="selCount"></b>
+    <button id="selAll"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-picked"/></svg>Выбрать все</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-box"/></svg>Снять все</span></button>
+    <button id="selFav" class="act" title="В избранное"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon-star" d="M12 3.8l2.5 5.1 5.6.8-4.05 3.95.95 5.6L12 16.6l-5 2.65.95-5.6L3.9 9.7l5.6-.8z"/></svg><span>В избранное</span></button>
+    <button id="selTag" class="act" title="Добавить свой тег всем выбранным"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12V4.8c0-.7.6-1.3 1.3-1.3H12l8.2 8.2c.5.5.5 1.4 0 1.9l-6.6 6.6c-.5.5-1.4.5-1.9 0z"/><circle cx="8" cy="8" r="1.3"/></svg><span>Тег</span></button>
+    <label id="selInto" title="Положить в подборку. Файл может быть сразу в нескольких"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon-folder" d="M3.5 7.6a2 2 0 0 1 2-2h3.6L11.4 8h7.1a2 2 0 0 1 2 2v6.9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg><select id="selColl" class="act" aria-label="Добавить в подборку"></select></label>
+    <button id="selUncoll" class="act hidden" title="Убрать из этой подборки. Сами файлы останутся"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-folder"/><path d="M9.5 13.5h5"/></svg><span>Убрать из подборки</span></button>
+    <button id="selExport" class="act" title="Сохранить файлы в папку экспорта"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4.5M7.8 8.6 12 4.4l4.2 4.2M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span>Экспорт</span></button>
+    <button id="selZip" class="act" title="Выбранное одним архивом .zip — с файлом описаний (автор, ссылка, теги, заметки)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="4.6" rx="1.3"/><path d="M5.3 9.1v8.4a2 2 0 0 0 2 2h9.4a2 2 0 0 0 2-2V9.1M10 12.8h4"/></svg><span>Архивом</span></button>
+    <button id="selRestore" class="act hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5 4.5 9.1l4.1 4.1M4.5 9.1h9.3a5.2 5.2 0 0 1 0 10.4H9"/></svg><span>Вернуть из корзины</span></button>
+    <button id="selDelete" class="act danger"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-trash"/></svg><span>Удалить</span></button>
+  </div>
+  <div id="tryBar" class="strip hidden" role="toolbar" aria-label="Выбор фона">
+    <button id="tryDone" title="Вернуться в настройки (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.8 9.6 17.4 19 7.6"/></svg><span>Готово</span></button>
+    <b>Нажми на картинку или видео — фон сразу сменится</b>
+  </div>
+</div>
+
+<dialog id="ask" aria-labelledby="askTitle" aria-describedby="askText">
+  <h3 id="askTitle" data-raw></h3>
+  <p id="askText" data-raw></p>
+  <input type="text" id="askInput" autocomplete="off" spellcheck="false" aria-labelledby="askTitle">
+  <div class="ask-btns"><button type="button" id="askNo">Отмена</button><button type="button" id="askYes"></button></div>
+</dialog>
+
+<div id="keys" class="hidden" role="dialog" aria-label="Клавиши">
+  <div class="keys-card">
+    <h3>Клавиши <button class="keys-close" id="keysClose" title="Закрыть (Esc)" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-x"/></svg></button></h3>
+    <div class="keys-cols">
+      <div>
+        <div class="lbl">Везде</div>
+        <dl>
+          <dt><kbd>Ctrl</kbd>+<kbd>L</kbd> или <kbd>Ё</kbd></dt><dd>Заблокировать сейф сразу</dd>
+          <dt><kbd>?</kbd></dt><dd>Эта подсказка</dd>
+        </dl>
+        <div class="lbl">Галерея</div>
+        <dl>
+          <dt><kbd>Ctrl</kbd>+<span>клик</span></dt><dd>Начать выбор, добавить файл</dd>
+          <dt><kbd>Shift</kbd>+<span>клик</span></dt><dd>Выбрать всё от прошлого файла</dd>
+          <dt><kbd>Delete</kbd></dt><dd>Выбранное — в корзину</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Выйти из выбора</dd>
+          <dt><kbd>Ctrl</kbd>+<span>колесо</span></dt><dd>Плитки крупнее или мельче</dd>
+        </dl>
+        <div class="lbl">Запись</div>
+        <dl>
+          <dt><kbd>Ctrl</kbd>+<kbd>B</kbd></dt><dd>Жирный</dd>
+          <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Галочка в списке дел</dd>
+          <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Сохранить сейчас</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Выйти из текста</dd>
+        </dl>
+      </div>
+      <div>
+        <div class="lbl">Просмотр</div>
+        <dl>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Предыдущий / следующий файл</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Закрыть</dd>
+          <dt><kbd>F</kbd></dt><dd>В избранное / убрать</dd>
+          <dt><kbd>Delete</kbd></dt><dd>В корзину</dd>
+          <dt><kbd>Ctrl</kbd>+<kbd>C</kbd></dt><dd>Копировать картинку</dd>
+          <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Увеличить, уменьшить, как было</dd>
+          <dt>Колесо, двойной клик</dt><dd>Увеличение у курсора, настоящий размер</dd>
+        </dl>
+        <div class="lbl">Видео</div>
+        <dl>
+          <dt><kbd>Пробел</kbd></dt><dd>Пауза / дальше</dd>
+          <dt><span>Двойной клик</span></dt><dd>Во весь экран и обратно</dd>
+          <dt><kbd>M</kbd></dt><dd>Звук вкл. / выкл.</dd>
+          <dt><kbd>Shift</kbd>+<kbd>←</kbd> <kbd>→</kbd></dt><dd>На 5 секунд назад / вперёд</dd>
+          <dt><kbd>&lt;</kbd> <kbd>&gt;</kbd></dt><dd>Медленнее / быстрее</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="lb" class="hidden">
+  <div class="stage">
+    <div class="media" id="lbAhead"></div>
+    <div class="media" id="lbStage"></div>
+    <span class="lbcount" id="lbCount"></span>
+    <button class="arrow prev" id="lbPrev" title="Назад (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="arrow next" id="lbNext" title="Дальше (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <aside>
+    <div class="lbhead">
+      <div class="who" id="lbWho" data-raw></div>
+      <button class="close" id="lbClose" title="Закрыть (Esc)"><svg viewBox="0 0 24 24"><use href="#icon-x"/></svg></button>
+    </div>
+    <div class="meta" id="lbMeta"></div>
+    <div class="gone hidden" id="lbGone" title="При полном проходе сайт этот файл уже не показал: автор удалил пост или аккаунт, или лайк снят. В сейфе он остаётся"></div>
+    <div class="lbalbum hidden" id="lbAlbum"></div>
+    <div class="txt" id="lbText" data-raw></div>
+    <div class="tags" id="lbTags" data-raw></div>
+    <div class="mine" id="lbMine">
+      <div class="tags my" id="lbMyTags" data-raw></div>
+      <div class="tagin"><input type="text" id="lbTagIn" autocomplete="off" maxlength="60" placeholder="+ свой тег (Enter)"><div id="tagSug" class="sug hidden" data-raw></div></div>
+      <div id="lbNoted">
+        <div class="noted"><textarea id="lbNote" rows="2" maxlength="5000" placeholder="Заметка — видна только тебе, ищется поиском"></textarea><button id="lbPin" aria-label="Отметить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.6-5.7-6.6-11.2a6.6 6.6 0 0 1 13.2 0C18.6 15.3 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.2"/></svg></button></div>
+        <div id="lbMarks"></div>
+      </div>
+    </div>
+    <div class="colls" id="lbColls" data-raw></div>
+    <div class="acts">
+      <button id="lbFav" title="В избранное (F)"><svg class="ico star" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-star"/></svg><span>В избранное</span></button>
+      <button id="lbCopy" title="Копировать картинку (Ctrl+C), чтобы вставить в чат. В историю буфера Windows не попадает, при блокировке сейфа буфер очищается">Копировать</button>
+      <button id="lbOpen" class="wide" title="Открыть пост на сайте">Открыть пост ↗</button>
+      <select id="lbColl" class="wide"></select>
+      <button id="lbSplit" class="hidden wide"></button>
+      <button id="lbRestore" class="primary hidden wide">Вернуть из корзины</button>
+      <button id="lbExport" title="Сохранить файл в папку экспорта">Экспорт</button>
+      <button id="lbDelete" class="danger" title="В корзину (Del)">Удалить</button>
+    </div>
+    <div class="keys">
+      <span><b>← →</b> листать</span> <span><b>Колесо</b> увеличить</span> <span><b>Ctrl+C</b> копировать</span>
+      <span><b>F</b> избранное</span> <span><b>Del</b> удалить</span> <span><b>Esc</b> закрыть</span> <span><b>?</b> все клавиши</span>
+    </div>
+  </aside>
+</div>
+
+<div id="cmp" class="hidden" role="dialog" aria-label="Сравнение">
+  <div id="cmpPic" role="slider" tabindex="0" aria-label="Граница между картинками" aria-valuemin="0" aria-valuemax="100">
+    <img id="cmpA" alt=""><div class="over"><img id="cmpB" alt=""></div>
+    <i class="line" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.5 4.5 12 9 16.5M15 7.5l4.5 4.5-4.5 4.5"/></svg></i>
+    <div class="who" id="cmpWhoA"></div><div class="who right" id="cmpWhoB"></div>
+  </div>
+  <div id="cmpMore"></div>
+  <div class="do">
+    <button id="cmpLeft"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>Оставить эту</button>
+    <button id="cmpBoth"></button>
+    <button id="cmpRight">Оставить эту<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+  </div>
+  <button id="cmpClose" title="Закрыть (Esc)" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-x"/></svg></button>
+</div>
+
+<div id="dropVeil" class="hidden"><div>Отпусти, чтобы добавить в сейф</div></div>
+<div id="toast" class="hidden" popover="manual"></div>
+<div id="tip" popover="manual" data-raw></div>
+<div id="corner"></div>
+
+<script src="/static/i18n-en.js"></script>
+<script src="/static/lang.js"></script>
+<script src="/static/base.js"></script>
+<script src="/static/lock.js"></script>
+<script src="/static/shelf.js"></script>
+<script src="/static/gallery.js"></script>
+<script src="/static/tiles.js"></script>
+<script src="/static/files.js"></script>
+<script src="/static/viewer.js"></script>
+<script src="/static/records.js"></script>
+<script src="/static/editor.js"></script>
+<script src="/static/notes.js"></script>
+<script src="/static/player.js"></script>
+<script src="/static/dupes.js"></script>
+<script src="/static/history.js"></script>
+<script src="/static/download.js"></script>
+<script src="/static/settings.js"></script>
+<script src="/static/backdrop.js"></script>
+<script src="/static/accounts.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

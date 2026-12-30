@@ -1,0 +1,2 @@
+# only for tools/build.py (Reliquary.exe); the app itself doesn't need it
+pyinstaller>=6.22

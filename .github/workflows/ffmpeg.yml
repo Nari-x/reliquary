@@ -1,0 +1,46 @@
+# The trimmed ffmpeg.exe for Reliquary's build (tools/ffmpeg/build.sh).
+name: ffmpeg
+
+on:
+  workflow_dispatch:
+  workflow_call:  # build.yml
+  push:
+    paths: [tools/ffmpeg/**, .github/workflows/ffmpeg.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends gcc-mingw-w64-x86-64 \
+            nasm meson ninja-build pkg-config make git curl xz-utils
+      - run: bash tools/ffmpeg/build.sh "$RUNNER_TEMP/out"
+      # a signed note "this file came from this code"; not for private repositories
+      - if: ${{ !github.event.repository.private }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/out/ffmpeg.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ffmpeg
+          path: |
+            ${{ runner.temp }}/out/ffmpeg.exe
+            ${{ runner.temp }}/out/ffmpeg.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ffmpeg-sources
+          path: ${{ runner.temp }}/out/sources
+          if-no-files-found: error

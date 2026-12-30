@@ -1,0 +1,13 @@
+﻿# The minimums below are the first versions without known vulnerabilities
+# (checked 2026-11-10): Pillow before 13.0 has memory-safety bugs in image
+# decoding, and the app decodes pictures that come from the internet.
+gallery-dl>=1.32.23
+cryptography>=44
+Pillow>=13.0
+requests>=2.34
+urllib3>=2.8
+certifi>=2026.10.23
+idna>=3.20
+PySocks>=1.7
+pywebview>=5.3
+yt-dlp>=2026.12.12

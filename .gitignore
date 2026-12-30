@@ -1,0 +1,17 @@
+# сейфы и всё, что рядом с ними
+vault/
+vaults/
+.lv-restore-*/
+Reliquary backup*/
+
+# заметки для разработки — только локально
+CLAUDE.md
+.claude/
+
+# tools/build.py
+build/
+dist/
+
+__pycache__/
+*.pyc
+
