@@ -17,12 +17,16 @@ ArtStation and Danbooru have a small form instead. A cookie can also be pasted b
 
 ## Downloads
 
-**[The latest version](https://github.com/Nari-x/reliquary/releases/latest)**, for Windows 10
-and 11, 64-bit. Python isn't needed.
+For Windows 10 and 11, 64-bit. Python isn't needed.
 
-- `Reliquary-…-setup.exe`: the installer. It asks for no administrator rights.
-- `Reliquary-…-portable.zip`: unpack and run, from a USB stick too. The vaults stay in the
-  program's own folder.
+| | File | SHA-256 |
+|---|---|---|
+| **Installer** | [Reliquary-1.0.0-setup.exe](https://github.com/Nari-x/reliquary/releases/download/v1.0.0/Reliquary-1.0.0-setup.exe) | `dbd9d84d7cda59bdf5458c8bb8580d62cb5eb9ded2913051fe0353993facde33` |
+| **Portable** | [Reliquary-1.0.0-portable.zip](https://github.com/Nari-x/reliquary/releases/download/v1.0.0/Reliquary-1.0.0-portable.zip) | `098cfbc11603e03faf5f9717c5f11bcd8274a6d656b6ced791088baec5fe0882` |
+
+The installer asks for no administrator rights. The portable version is unpacked and run, from a
+USB stick too: its vaults stay in the program's own folder. What is new in each version is on the
+[releases page](https://github.com/Nari-x/reliquary/releases).
 
 At the first start Windows may say «Windows protected your PC»: the program has no paid
 certificate, and Windows doesn't know it yet. «More info» → «Run anyway».

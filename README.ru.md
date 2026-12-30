@@ -17,12 +17,16 @@ Fantia, Patreon, Fansly (только то, что открывает твоя �
 
 ## Загрузки
 
-**[Последняя версия](https://github.com/Nari-x/reliquary/releases/latest)**, для Windows 10 и 11,
-64-разрядной. Python не нужен.
+Для Windows 10 и 11, 64-разрядной. Python не нужен.
 
-- `Reliquary-…-setup.exe` — установщик. Прав администратора не просит.
-- `Reliquary-…-portable.zip` — без установки: распаковать и запустить, можно с флешки. Сейфы лежат
-  в папке самой программы.
+| | Файл | SHA-256 |
+|---|---|---|
+| **Установщик** | [Reliquary-1.0.0-setup.exe](https://github.com/Nari-x/reliquary/releases/download/v1.0.0/Reliquary-1.0.0-setup.exe) | `dbd9d84d7cda59bdf5458c8bb8580d62cb5eb9ded2913051fe0353993facde33` |
+| **Без установки** | [Reliquary-1.0.0-portable.zip](https://github.com/Nari-x/reliquary/releases/download/v1.0.0/Reliquary-1.0.0-portable.zip) | `098cfbc11603e03faf5f9717c5f11bcd8274a6d656b6ced791088baec5fe0882` |
+
+Установщик не просит прав администратора. Версию без установки достаточно распаковать и запустить,
+можно с флешки: сейфы лежат в папке самой программы. Что нового в каждой версии — на
+[странице выпусков](https://github.com/Nari-x/reliquary/releases).
 
 При первом запуске Windows может написать «Система Windows защитила ваш компьютер»: у программы нет
 платного сертификата, и Windows её ещё не знает. «Подробнее» → «Выполнить в любом случае».
