@@ -225,6 +225,12 @@ the password it is useless.
 - What you deleted in the gallery (in the trash or erased) is never downloaded again.
 - The «Full check» switch walks the whole history again to fetch anything missed.
 
+## From the author
+
+I make Reliquary in my spare time and share it for free, as it is, without any warranty.
+Questions and bug reports are welcome under
+[Issues](https://github.com/Nari-x/reliquary/issues); I answer when I can.
+
 ## License
 
 GPL-2.0-or-later (the text is in `LICENSE`): the program uses gallery-dl, which is GPL-2.0.
